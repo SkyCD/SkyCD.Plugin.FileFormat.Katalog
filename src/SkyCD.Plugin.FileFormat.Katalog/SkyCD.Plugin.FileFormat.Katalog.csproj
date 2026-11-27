@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]"/>
+        <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0"/>
+        <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.14"/>
+    </ItemGroup>
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>disable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <Company>SkyCD</Company>
+        <Authors>SkyCD</Authors>
+        <AssemblyTitle>Katalog Collections</AssemblyTitle>
+    </PropertyGroup>
+    <PropertyGroup>
+        <Version>0.1.0</Version>
+        <PackageId>SkyCD.Plugin.FileFormat.Katalog</PackageId>
+        <Description>Import Katalog Memory-mode CSV/IDX collections and File-mode SQLite collections. Original application https://github.com/StephaneCouturier/Katalog</Description>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageLicenseFile>LICENSE</PackageLicenseFile>
+        <PackageProjectUrl>https://github.com/SkyCD/SkyCD.Plugin.FileFormat.Katalog</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/SkyCD/SkyCD.Plugin.FileFormat.Katalog</RepositoryUrl>
+    </PropertyGroup>
+    <ItemGroup>
+        <None Include="../../README.md;../../LICENSE" Pack="true" PackagePath="/" />
+    </ItemGroup>
+</Project>
