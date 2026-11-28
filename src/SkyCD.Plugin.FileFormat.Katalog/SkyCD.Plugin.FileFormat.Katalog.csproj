@@ -13,9 +13,9 @@
         <AssemblyTitle>Katalog Collections</AssemblyTitle>
     </PropertyGroup>
     <PropertyGroup>
-        <Version>0.1.0</Version>
+        <Version>0.1.1</Version>
         <PackageId>SkyCD.Plugin.FileFormat.Katalog</PackageId>
-        <Description>Import Katalog Memory-mode CSV/IDX collections and File-mode SQLite collections. Original application https://github.com/StephaneCouturier/Katalog</Description>
+        <Description>Import Katalog Memory-mode CSV/IDX collections and File-mode SQLite collections.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageLicenseFile>LICENSE</PackageLicenseFile>
         <PackageProjectUrl>https://github.com/SkyCD/SkyCD.Plugin.FileFormat.Katalog</PackageProjectUrl>
