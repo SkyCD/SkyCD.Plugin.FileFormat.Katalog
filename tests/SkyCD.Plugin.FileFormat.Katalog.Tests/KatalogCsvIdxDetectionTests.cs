@@ -8,7 +8,7 @@ namespace SkyCD.Plugin.FileFormat.Katalog.Tests;
 
 public sealed class KatalogCsvIdxDetectionTests
 {
-    private readonly KatalogCsvIdxPlugin plugin = new();
+    private readonly KatalogCsvIdxPlugin plugin = new(TestTemporaryFiles.Instance);
 
     [Fact]
     public void CanHandleFolder_WithValidCollectionFolder_ReturnsTrue()

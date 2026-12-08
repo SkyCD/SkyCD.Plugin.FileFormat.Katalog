@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using System;
 using System.IO;
 using System.Linq;
@@ -16,7 +17,7 @@ namespace SkyCD.Plugin.FileFormat.Katalog.Sqlite;
 /// shared Katalog hierarchy builder, so Memory-mode and File-mode imports
 /// produce identical node shapes and stable source-to-target mappings.
 /// </summary>
-public sealed class KatalogSqlitePlugin : IFileFormatPluginCapability, IContentAwareFileFormatCapability
+public sealed class KatalogSqlitePlugin(IPluginTemporaryFileService temporaryFiles) : IFileFormatPluginCapability, IContentAwareFileFormatCapability
 {
     public FileFormatDescriptor SupportedFormat =>
         new(
@@ -82,7 +83,7 @@ public sealed class KatalogSqlitePlugin : IFileFormatPluginCapability, IContentA
 
             request.Progress?.Report(5);
             var snapshot = await KatalogSqliteReader.ReadAsync(
-                request.Source, request.SourcePath, request.Progress, cancellationToken);
+                request.Source, temporaryFiles, request.SourcePath, request.Progress, cancellationToken);
 
             var collectionRoot = !string.IsNullOrWhiteSpace(request.SourcePath)
                 ? Path.GetDirectoryName(request.SourcePath) ?? string.Empty

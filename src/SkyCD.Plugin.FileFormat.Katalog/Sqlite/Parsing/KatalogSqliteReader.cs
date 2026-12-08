@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -8,7 +9,6 @@ using Microsoft.Data.Sqlite;
 using SkyCD.Plugin.FileFormat.Katalog.Sqlite.Exceptions;
 using SkyCD.Plugin.FileFormat.Katalog.Models;
 using SkyCD.Plugin.FileFormat.Katalog.Sqlite.Models;
-using SkyCD.Plugin.Storage;
 
 namespace SkyCD.Plugin.FileFormat.Katalog.Sqlite.Parsing;
 
@@ -35,17 +35,42 @@ public static class KatalogSqliteReader
 
     public static async Task<Snapshot> ReadAsync(
         Stream source,
+        IPluginTemporaryFileService temporaryFiles,
         string? sourcePath,
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(source);
 
-        using var snapshot = TemporaryDatabase.CopyFrom(
-            source, ".db", sidecarSourcePath: sourcePath, cancellationToken: cancellationToken);
+        using var snapshot = await temporaryFiles.CopyFromAsync(source, "catalog.db", cancellationToken);
+        CopySidecars(snapshot.Path, sourcePath);
         progress?.Report(15);
 
         return await ReadSnapshotAsync(snapshot.Path, progress, cancellationToken);
+    }
+
+    private static void CopySidecars(string destination, string? sidecarSourcePath)
+    {
+        if (string.IsNullOrWhiteSpace(sidecarSourcePath))
+        {
+            return;
+        }
+
+        foreach (var suffix in new[] { "-wal", "-shm" })
+        {
+            try
+            {
+                var sidecar = sidecarSourcePath + suffix;
+                if (File.Exists(sidecar))
+                {
+                    File.Copy(sidecar, destination + suffix, overwrite: true);
+                }
+            }
+            catch (IOException)
+            {
+                // Best effort: the main file alone still yields a consistent older snapshot.
+            }
+        }
     }
 
     private static async Task<Snapshot> ReadSnapshotAsync(
