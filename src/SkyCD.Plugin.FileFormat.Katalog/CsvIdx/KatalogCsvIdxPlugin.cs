@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,14 +11,13 @@ using SkyCD.Plugin.FileFormat.Katalog.CsvIdx.Exceptions;
 using SkyCD.Plugin.FileFormat.Katalog.Import;
 using SkyCD.Plugin.FileFormat.Katalog.Models;
 using SkyCD.Plugin.FileFormat.Katalog.CsvIdx.Parsing;
-using SkyCD.Plugin.Storage;
 
 namespace SkyCD.Plugin.FileFormat.Katalog.CsvIdx;
 
 /// <summary>
 /// File format capability plugin for importing Katalog Memory-mode CSV/IDX collection folders.
 /// </summary>
-public sealed class KatalogCsvIdxPlugin :
+public sealed class KatalogCsvIdxPlugin(IPluginTemporaryFileService temporaryFiles) :
     IFileFormatPluginCapability,
     IContentAwareFileFormatCapability,
     IFolderAwareFileFormatCapability
@@ -227,8 +227,7 @@ public sealed class KatalogCsvIdxPlugin :
         CancellationToken cancellationToken)
     {
         if (request.Source.CanSeek) request.Source.Position = 0;
-        await using var temporary = await TemporaryDatabase.CopyFromAsync(
-            request.Source, ".idx", cancellationToken: cancellationToken);
+        using var temporary = await temporaryFiles.CopyFromAsync(request.Source, "catalog.idx", cancellationToken);
 
         var cat = await KatalogCsvIdxParser.ParseIdxAsync(temporary.Path, request.Progress, cancellationToken);
         cat.CatalogName = Path.GetFileNameWithoutExtension(request.FileName ?? "Catalog");
