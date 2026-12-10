@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using SkyCD.Plugin.FileFormat.Katalog.CsvIdx.Exceptions;
 using SkyCD.Plugin.FileFormat.Katalog.Models;
+using SkyCD.SDK.Capabilities.Catalog;
 
 namespace SkyCD.Plugin.FileFormat.Katalog.Import;
 
@@ -12,7 +13,7 @@ namespace SkyCD.Plugin.FileFormat.Katalog.Import;
 /// Reconstructs SkyCD catalog document rows from parsed Katalog data models:
 /// devices, storage profiles, tags, folders.idx and catalog .idx file lists.
 /// </summary>
-public static class KatalogHierarchyBuilder
+internal static class KatalogHierarchyBuilder
 {
     public static KatalogReportDocument Build(
         string collectionRoot,
@@ -40,7 +41,7 @@ public static class KatalogHierarchyBuilder
         }
 
         var storageById = storages.ToDictionary(s => s.StorageId);
-        var nodesById = new Dictionary<string, Dictionary<string, object?>>(StringComparer.Ordinal);
+        var nodesById = new Dictionary<string, CatalogRecord>(StringComparer.Ordinal);
         var totalFoldersCount = 0;
         var totalFilesCount = 0;
         long totalSizeBytes = 0;
@@ -99,14 +100,13 @@ public static class KatalogHierarchyBuilder
                 if (!string.IsNullOrWhiteSpace(st.Comment)) props["StorageComment"] = st.Comment;
             }
 
-            nodesById[nodeId] = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+            nodesById[nodeId] = new CatalogRecord(nodeId,
+                string.IsNullOrWhiteSpace(dev.Name) ? $"Device_{dev.DeviceId}" : dev.Name,
+                isVirtualGroup ? CatalogRecordKind.Folder : CatalogRecordKind.Media)
             {
-                ["nodeId"] = nodeId,
-                ["parentId"] = parentNodeId,
-                ["kind"] = isVirtualGroup ? "folder" : "media",
-                ["name"] = string.IsNullOrWhiteSpace(dev.Name) ? $"Device_{dev.DeviceId}" : dev.Name,
-                ["sizeBytes"] = dev.TotalFileSize.ToString(CultureInfo.InvariantCulture),
-                ["properties"] = props
+                ParentId = parentNodeId,
+                Size = dev.TotalFileSize,
+                Properties = props
             };
         }
 
@@ -137,14 +137,10 @@ public static class KatalogHierarchyBuilder
                     var catProps = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
                     if (!string.IsNullOrWhiteSpace(cat.SourcePath)) catProps["SourcePath"] = cat.SourcePath;
 
-                    nodesById[mediaNodeId] = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+                    nodesById[mediaNodeId] = new CatalogRecord(mediaNodeId, catName, CatalogRecordKind.Media)
                     {
-                        ["nodeId"] = mediaNodeId,
-                        ["parentId"] = null,
-                        ["kind"] = "media",
-                        ["name"] = catName,
-                        ["sizeBytes"] = cat.TotalFileSize.ToString(CultureInfo.InvariantCulture),
-                        ["properties"] = catProps
+                        Size = cat.TotalFileSize,
+                        Properties = catProps
                     };
                 }
             }
@@ -214,14 +210,11 @@ public static class KatalogHierarchyBuilder
                 if (!string.IsNullOrWhiteSpace(file.AudioAlbum)) fileProps["Album"] = file.AudioAlbum;
                 if (!string.IsNullOrWhiteSpace(file.AudioTitle)) fileProps["Title"] = file.AudioTitle;
 
-                nodesById[fileId] = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+                nodesById[fileId] = new CatalogRecord(fileId, fileName, CatalogRecordKind.File)
                 {
-                    ["nodeId"] = fileId,
-                    ["parentId"] = parentId,
-                    ["kind"] = "file",
-                    ["name"] = fileName,
-                    ["sizeBytes"] = file.SizeBytes.ToString(CultureInfo.InvariantCulture),
-                    ["properties"] = fileProps
+                    ParentId = parentId,
+                    Size = file.SizeBytes,
+                    Properties = fileProps
                 };
 
                 totalFilesCount++;
@@ -248,7 +241,7 @@ public static class KatalogHierarchyBuilder
         string rawFolderPath,
         string rootMediaId,
         string rootPrefix,
-        Dictionary<string, Dictionary<string, object?>> nodesById,
+        Dictionary<string, CatalogRecord> nodesById,
         Dictionary<string, string> folderIdMap,
         ref int totalFoldersCount)
     {
@@ -283,14 +276,9 @@ public static class KatalogHierarchyBuilder
             if (!nodesById.ContainsKey(folderId))
             {
                 totalFoldersCount++;
-                nodesById[folderId] = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+                nodesById[folderId] = new CatalogRecord(folderId, seg, CatalogRecordKind.Folder)
                 {
-                    ["nodeId"] = folderId,
-                    ["parentId"] = currentParent,
-                    ["kind"] = "folder",
-                    ["name"] = seg,
-                    ["sizeBytes"] = "0",
-                    ["properties"] = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+                    ParentId = currentParent
                 };
             }
 

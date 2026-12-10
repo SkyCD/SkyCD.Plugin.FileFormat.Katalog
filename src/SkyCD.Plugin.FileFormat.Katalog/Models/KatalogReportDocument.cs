@@ -1,39 +1,22 @@
-using System.Collections;
 using System.Collections.Generic;
+using System.Text.Json;
+using System.Threading;
+using SkyCD.SDK.Capabilities.Catalog;
 
 namespace SkyCD.Plugin.FileFormat.Katalog.Models;
 
-/// <summary>
-/// Structured document representing a Katalog collection import, implementing
-/// IReadOnlyList&lt;Dictionary&lt;string, object?&gt;&gt; for compatibility with SkyCD catalog import pipeline.
-/// </summary>
-public sealed class KatalogReportDocument : IReadOnlyList<Dictionary<string, object?>>
+/// <summary>Reconstructed catalog records and the collection import report.</summary>
+internal sealed record KatalogReportDocument(IReadOnlyList<CatalogRecord> Records, KatalogImportSummary Summary)
 {
-    private readonly IReadOnlyList<Dictionary<string, object?>> rows;
-
-    public KatalogReportDocument(
-        IReadOnlyList<Dictionary<string, object?>> rows,
-        KatalogImportSummary summary)
+    public IEnumerable<CatalogRecord> GetItems(Dictionary<string, object?> metadata, CancellationToken cancellationToken)
     {
-        this.rows = rows;
-        Summary = summary;
+        foreach (var record in Records)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            yield return record;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        metadata["katalogImportSummary"] = JsonSerializer.SerializeToElement(Summary, JsonSerializerOptions.Web);
     }
-
-    /// <summary>
-    /// Gets the import execution summary.
-    /// </summary>
-    public KatalogImportSummary Summary { get; }
-
-    /// <summary>
-    /// Gets the reconstructed node dictionaries.
-    /// </summary>
-    public IReadOnlyList<Dictionary<string, object?>> Rows => rows;
-
-    public int Count => rows.Count;
-
-    public Dictionary<string, object?> this[int index] => rows[index];
-
-    public IEnumerator<Dictionary<string, object?>> GetEnumerator() => rows.GetEnumerator();
-
-    IEnumerator IEnumerable.GetEnumerator() => rows.GetEnumerator();
 }

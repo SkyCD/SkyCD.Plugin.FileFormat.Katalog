@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,6 +10,9 @@ internal sealed class TestTemporaryFiles : IPluginTemporaryFileService
 
     public IPluginTemporaryFileLease Create(string fileName) =>
         new FileLease(Directory.CreateTempSubdirectory(), fileName);
+
+    public IPluginTemporaryDirectoryLease CreateDirectory(string? parentDirectory = null) =>
+        throw new NotSupportedException();
 
     public async Task<IPluginTemporaryFileLease> CopyFromAsync(
         Stream source, string fileName, CancellationToken cancellationToken = default)
