@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Text;
-using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.Plugin.FileFormat.Katalog.Sqlite;
 using Xunit;
@@ -57,16 +56,9 @@ public sealed class KatalogSqliteDetectionTests : IDisposable
     }
 
     [Fact]
-    public async Task WriteAsync_IsNotSupported()
+    public void Capability_OnlyProvidesReaderRole()
     {
-        await using var target = new MemoryStream();
-        var result = await plugin.WriteAsync(new FileFormatWriteRequest
-        {
-            Target = target,
-            FormatId = "katalog-sqlite",
-            Payload = new object()
-        });
-
-        Assert.False(result.Success);
+        IFileReader reader = plugin;
+        Assert.False(reader is IFileWriter);
     }
 }

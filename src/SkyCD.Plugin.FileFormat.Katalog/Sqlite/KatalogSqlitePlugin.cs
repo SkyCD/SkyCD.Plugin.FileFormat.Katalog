@@ -1,13 +1,16 @@
+using SkyCD.Plugin.FileFormat.Katalog.Import;
+using SkyCD.Plugin.FileFormat.Katalog.Sqlite.Exceptions;
+using SkyCD.Plugin.FileFormat.Katalog.Sqlite.Parsing;
+using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.SDK.Services;
-using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
-using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.FileFormats;
-using SkyCD.Plugin.FileFormat.Katalog.Import;
-using SkyCD.Plugin.FileFormat.Katalog.Models;
-using SkyCD.Plugin.FileFormat.Katalog.Sqlite.Parsing;
+using System;
 
 namespace SkyCD.Plugin.FileFormat.Katalog.Sqlite;
 
@@ -17,7 +20,7 @@ namespace SkyCD.Plugin.FileFormat.Katalog.Sqlite;
 /// shared Katalog hierarchy builder, so Memory-mode and File-mode imports
 /// produce identical node shapes and stable source-to-target mappings.
 /// </summary>
-public sealed class KatalogSqlitePlugin(IPluginTemporaryFileService temporaryFiles) : IFileFormatPluginCapability, IContentAwareFileFormatCapability
+public sealed class KatalogSqlitePlugin(IPluginTemporaryFileService temporaryFiles) : IFileReader, IContentAwareFileFormatCapability
 {
     public FileFormatDescriptor SupportedFormat =>
         new(
@@ -57,79 +60,41 @@ public sealed class KatalogSqlitePlugin(IPluginTemporaryFileService temporaryFil
         }
     }
 
-    public async Task<FileFormatReadResult> ReadAsync(
-        FileFormatReadRequest request,
-        CancellationToken cancellationToken = default)
+    public FileReadResult ReadAsync(string sourcePath, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var initialPosition = request.Source.CanSeek ? request.Source.Position : -1;
-            try
-            {
-                if (request.Source.CanSeek &&
-                    !KatalogSqliteRecognizer.IsKatalogSqlite(request.Source, request.FileName))
-                {
-                    throw new Exceptions.KatalogSqliteUnsupportedSchemaException(
-                        "not a Katalog File-mode SQLite collection database");
-                }
-            }
-            finally
-            {
-                if (initialPosition >= 0 && request.Source.CanSeek)
-                {
-                    request.Source.Position = initialPosition;
-                }
-            }
-
-            request.Progress?.Report(5);
-            var snapshot = await KatalogSqliteReader.ReadAsync(
-                request.Source, temporaryFiles, request.SourcePath, request.Progress, cancellationToken);
-
-            var collectionRoot = !string.IsNullOrWhiteSpace(request.SourcePath)
-                ? Path.GetDirectoryName(request.SourcePath) ?? string.Empty
-                : Path.GetTempPath();
-
-            var document = KatalogHierarchyBuilder.Build(
-                collectionRoot,
-                snapshot.Parameters,
-                snapshot.Devices,
-                snapshot.Storages,
-                snapshot.Tags,
-                snapshot.Catalogs,
-                snapshot.CatalogFolders);
-
-            var diagnostics = snapshot.Diagnostics.Concat(document.Summary.Diagnostics).ToList();
-            var summary = document.Summary with { Diagnostics = diagnostics };
-
-            request.Progress?.Report(100);
-            return new FileFormatReadResult
-            {
-                Success = true,
-                Payload = new KatalogReportDocument(document.Rows, summary)
-            };
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception exception)
-        {
-            return new FileFormatReadResult
-            {
-                Success = false,
-                Error = exception.Message
-            };
-        }
+        var metadata = new Dictionary<string, object?>(StringComparer.Ordinal);
+        return new FileReadResult(ReadRecordsAsync(sourcePath, metadata, cancellationToken),
+            new ReadOnlyDictionary<string, object?>(metadata));
     }
 
-    public Task<FileFormatWriteResult> WriteAsync(
-        FileFormatWriteRequest request,
-        CancellationToken cancellationToken = default)
+    private async IAsyncEnumerable<CatalogRecord> ReadRecordsAsync(string sourcePath,
+        Dictionary<string, object?> metadata, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        return Task.FromResult(new FileFormatWriteResult
+        cancellationToken.ThrowIfCancellationRequested();
+        await using var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite,
+            bufferSize: 4096, useAsync: true);
+        if (!CanHandleContent(source, Path.GetFileName(sourcePath)))
         {
-            Success = false,
-            Error = "Katalog SQLite export is not supported. Format is read-only."
-        });
+            throw new KatalogSqliteUnsupportedSchemaException("not a Katalog File-mode SQLite collection database");
+        }
+
+        var snapshot = await KatalogSqliteReader.ReadAsync(source, temporaryFiles, sourcePath, null,
+            cancellationToken);
+        var document = KatalogHierarchyBuilder.Build(
+            Path.GetDirectoryName(sourcePath) ?? string.Empty,
+            snapshot.Parameters,
+            snapshot.Devices,
+            snapshot.Storages,
+            snapshot.Tags,
+            snapshot.Catalogs,
+            snapshot.CatalogFolders);
+
+        var diagnostics = snapshot.Diagnostics.Concat(document.Summary.Diagnostics).ToList();
+        var report = document with { Summary = document.Summary with { Diagnostics = diagnostics } };
+
+        foreach (var item in report.GetItems(metadata, cancellationToken))
+        {
+            yield return item;
+        }
     }
 }

@@ -1,14 +1,19 @@
-using System;
-using System.IO;
 using SkyCD.Plugin.FileFormat.Katalog.CsvIdx;
+using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.TestSupport;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
+using System;
 using Xunit;
 
 namespace SkyCD.Plugin.FileFormat.Katalog.Tests;
 
 public sealed class KatalogCsvIdxDetectionTests
 {
-    private readonly KatalogCsvIdxPlugin plugin = new(TestTemporaryFiles.Instance);
+    private readonly KatalogCsvIdxPlugin plugin = new();
 
     [Fact]
     public void CanHandleFolder_WithValidCollectionFolder_ReturnsTrue()
@@ -48,4 +53,25 @@ public sealed class KatalogCsvIdxDetectionTests
         Assert.False(plugin.CanHandleContent(ms, "test.csv"));
         Assert.Equal(0, ms.Position);
     }
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReadAsync_ImportsCollectionHierarchyAndMetadata(bool selectIdxFile)
+    {
+        var fixtureDir = Path.Combine(AppContext.BaseDirectory, "Fixtures", "KatalogCollection");
+        var source = selectIdxFile ? Path.Combine(fixtureDir, "Backup Disk 1.idx") : fixtureDir;
+
+        var (recordStream, metadata) = plugin.ReadAsync(source);
+        var records = await recordStream.ToArrayAsync();
+        var file = Assert.Single(records, record => record.Name == "project_plan.pdf");
+        Assert.Equal(CatalogRecordKind.File, file.Kind);
+        Assert.Equal("Plan Title", file.Properties["Title"]);
+        Assert.True(file.Properties.ContainsKey("SHA256"));
+        var parent = Assert.Single(records, record => record.Id == file.ParentId);
+        Assert.Equal(CatalogRecordKind.Folder, parent.Kind);
+        var section = Assert.Single(metadata);
+        Assert.Equal("katalogImportSummary", section.Key);
+        Assert.Equal("3.0", Assert.IsType<JsonElement>(section.Value).GetProperty("appVersion").GetString());
+    }
+
 }

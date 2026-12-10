@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using System.Text.Json;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.Plugin.FileFormat.Katalog.Sqlite;
 using SkyCD.Plugin.FileFormat.Katalog.Sqlite.Exceptions;
 using Xunit;
@@ -20,25 +22,17 @@ public sealed class KatalogSqliteReaderTests : IDisposable
 
     public void Dispose() => fixtures.Dispose();
 
-    private async Task<KatalogReportDocument> ReadAsync(string path, string? sourcePath = null)
+    private async Task<(IReadOnlyList<CatalogRecord> Records, KatalogImportSummary Summary)> ReadAsync(string path)
     {
-        await using var stream = File.OpenRead(path);
-        var result = await plugin.ReadAsync(new FileFormatReadRequest
-        {
-            Source = stream,
-            FormatId = "katalog-sqlite",
-            FileName = Path.GetFileName(path),
-            SourcePath = sourcePath ?? path
-        });
-        Assert.True(result.Success, result.Error);
-        return Assert.IsType<KatalogReportDocument>(result.Payload);
+        var (records, metadata) = plugin.ReadAsync(path);
+        var items = await records.ToArrayAsync();
+        var summary = Assert.Single(metadata);
+        Assert.Equal("katalogImportSummary", summary.Key);
+        return (items, Assert.IsType<JsonElement>(summary.Value).Deserialize<KatalogImportSummary>(JsonSerializerOptions.Web)!);
     }
 
-    private static Dictionary<string, object?> RowByName(KatalogReportDocument document, string name) =>
-        document.Rows.Single(row => string.Equals((string)row["name"]!, name, StringComparison.Ordinal));
-
-    private static Dictionary<string, object?> PropertiesOf(Dictionary<string, object?> row) =>
-        Assert.IsType<Dictionary<string, object?>>(row["properties"]);
+    private static CatalogRecord RecordByName(IReadOnlyList<CatalogRecord> records, string name) =>
+        records.Single(record => string.Equals(record.Name, name, StringComparison.Ordinal));
 
     [Fact]
     public async Task FullCollection_BuildsDevicesCatalogsFilesAndFolders()
@@ -51,24 +45,24 @@ public sealed class KatalogSqliteReaderTests : IDisposable
         Assert.Equal(3, document.Summary.TotalFiles);
 
         // Catalog 10 owned by device 2 (PhotoDVD); catalog 11 standalone via file_catalog.
-        var photoMedia = RowByName(document, "PhotoDVD");
-        Assert.Equal("media", photoMedia["kind"]);
-        var musicMedia = RowByName(document, "MusicFiles");
-        Assert.Equal("media", musicMedia["kind"]);
+        var photoMedia = RecordByName(document.Records, "PhotoDVD");
+        Assert.Equal(CatalogRecordKind.Media, photoMedia.Kind);
+        var musicMedia = RecordByName(document.Records, "MusicFiles");
+        Assert.Equal(CatalogRecordKind.Media, musicMedia.Kind);
 
-        var photo = RowByName(document, "img.jpg");
-        Assert.Equal("file", photo["kind"]);
-        var photoParent = document.Rows.Single(row => string.Equals((string)row["nodeId"]!, (string)photo["parentId"]!, StringComparison.Ordinal));
-        Assert.Equal("folder", photoParent["kind"]);
-        Assert.Equal("2024", photoParent["name"]);
-        var photoProps = PropertiesOf(photo);
+        var photo = RecordByName(document.Records, "img.jpg");
+        Assert.Equal(CatalogRecordKind.File, photo.Kind);
+        var photoParent = document.Records.Single(row => string.Equals(row.Id, photo.ParentId, StringComparison.Ordinal));
+        Assert.Equal(CatalogRecordKind.Folder, photoParent.Kind);
+        Assert.Equal("2024", photoParent.Name);
+        var photoProps = photo.Properties;
         Assert.Equal("abc123", photoProps["SHA256"]);
         Assert.Equal("image/jpeg", photoProps["MimeType"]);
         Assert.Equal("vacation", photoProps["Tags"]);
         Assert.Equal("800x600", photoProps["Dimensions"]);
 
-        var song = RowByName(document, "song.mp3");
-        var songProps = PropertiesOf(song);
+        var song = RecordByName(document.Records, "song.mp3");
+        var songProps = song.Properties;
         Assert.Equal("def456", songProps["SHA256"]);
         Assert.Equal("rock", songProps["Tags"]);
         Assert.Equal("Artist", songProps["Artist"]);
@@ -80,16 +74,16 @@ public sealed class KatalogSqliteReaderTests : IDisposable
     {
         var document = await ReadAsync(fixtures.CreateFullCollection());
 
-        var group = RowByName(document, "Archive Group");
-        Assert.Equal("folder", group["kind"]);
-        Assert.Null(group["parentId"]);
+        var group = RecordByName(document.Records, "Archive Group");
+        Assert.Equal(CatalogRecordKind.Folder, group.Kind);
+        Assert.Null(group.ParentId);
 
-        var catalog = RowByName(document, "PhotoDVD");
-        Assert.Equal(group["nodeId"], catalog["parentId"]);
+        var catalog = RecordByName(document.Records, "PhotoDVD");
+        Assert.Equal(group.Id, catalog.ParentId);
 
-        var storage = RowByName(document, "MusicStick");
-        Assert.Null(storage["parentId"]);
-        var props = PropertiesOf(storage);
+        var storage = RecordByName(document.Records, "MusicStick");
+        Assert.Null(storage.ParentId);
+        var props = storage.Properties;
         Assert.Equal("PHOTOS_2024", props["VolumeLabel"]);
         Assert.Equal("Brand", props["Brand"]);
         Assert.Equal("SN123", props["SerialNumber"]);
@@ -101,10 +95,10 @@ public sealed class KatalogSqliteReaderTests : IDisposable
         var document = await ReadAsync(fixtures.CreateMinimalCollection());
 
         Assert.Equal("2.8", document.Summary.AppVersion);
-        var file = Assert.Single(document.Rows, row => string.Equals((string)row["kind"]!, "file", StringComparison.Ordinal));
-        Assert.Equal("readme.txt", (string)file["name"]!);
-        Assert.Equal(42L, Convert.ToInt64(file["sizeBytes"]));
-        Assert.DoesNotContain(document.Rows, row => ((string)row["name"]!).Contains("storage", StringComparison.OrdinalIgnoreCase));
+        var file = Assert.Single(document.Records, row => row.Kind == CatalogRecordKind.File);
+        Assert.Equal("readme.txt", file.Name);
+        Assert.Equal(42L, file.Size);
+        Assert.DoesNotContain(document.Records, row => row.Name.Contains("storage", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -121,54 +115,31 @@ public sealed class KatalogSqliteReaderTests : IDisposable
     }
 
     [Fact]
-    public async Task OldSchemaVersion_ReturnsFailure()
+    public async Task OldSchemaVersion_Throws()
     {
         var path = fixtures.CreateMinimalCollection("old.db", version: "2.5");
-        await using var stream = File.OpenRead(path);
-        var result = await plugin.ReadAsync(new FileFormatReadRequest
-        {
-            Source = stream,
-            FormatId = "katalog-sqlite",
-            FileName = "old.db",
-            SourcePath = path
-        });
-
-        Assert.False(result.Success);
-        Assert.Contains("2.5", result.Error);
+        var failure = await Assert.ThrowsAsync<KatalogSqliteUnsupportedSchemaException>(async () =>
+            await plugin.ReadAsync(path).Records.ToArrayAsync());
+        Assert.Contains("2.5", failure.Message);
     }
 
     [Fact]
-    public async Task EmptyCatalogs_ReturnsFailure()
+    public async Task EmptyCatalogs_Throws()
     {
         var path = fixtures.CreateEmptyCatalogs();
-        await using var stream = File.OpenRead(path);
-        var result = await plugin.ReadAsync(new FileFormatReadRequest
-        {
-            Source = stream,
-            FormatId = "katalog-sqlite",
-            FileName = "empty.db",
-            SourcePath = path
-        });
-
-        Assert.False(result.Success);
-        Assert.Contains("no catalogs", result.Error);
+        var failure = await Assert.ThrowsAsync<KatalogSqliteEmptyCollectionException>(async () =>
+            await plugin.ReadAsync(path).Records.ToArrayAsync());
+        Assert.Contains("no catalogs", failure.Message);
     }
 
     [Fact]
-    public async Task GarbageBytes_ReturnsFailure()
+    public async Task GarbageBytes_Throws()
     {
         var path = Path.Combine(fixtures.DirectoryPath, "garbage.db");
         await File.WriteAllBytesAsync(path, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
-        await using var stream = File.OpenRead(path);
-        var result = await plugin.ReadAsync(new FileFormatReadRequest
-        {
-            Source = stream,
-            FormatId = "katalog-sqlite",
-            FileName = "garbage.db",
-            SourcePath = path
-        });
-
-        Assert.False(result.Success);
+        var failure = await Assert.ThrowsAsync<KatalogSqliteUnsupportedSchemaException>(async () =>
+            await plugin.ReadAsync(path).Records.ToArrayAsync());
+        Assert.Contains("not a Katalog", failure.Message);
     }
 
     [Fact]
@@ -205,19 +176,7 @@ public sealed class KatalogSqliteReaderTests : IDisposable
 
         try
         {
-            // The OS file share this stack grants SQLite handles requires
-            // read/write sharing; plain File.OpenRead is denied while any
-            // connection holds the database, so Katalog must be closed first.
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            var result = await plugin.ReadAsync(new FileFormatReadRequest
-            {
-                Source = stream,
-                FormatId = "katalog-sqlite",
-                FileName = "wal.db",
-                SourcePath = path
-            });
-            Assert.True(result.Success, result.Error);
-            var document = Assert.IsType<KatalogReportDocument>(result.Payload);
+            var document = await ReadAsync(path);
             Assert.Equal(3, document.Summary.TotalDevices);
         }
         finally
@@ -235,8 +194,8 @@ public sealed class KatalogSqliteReaderTests : IDisposable
         var first = await ReadAsync(path);
         var second = await ReadAsync(path);
 
-        var firstIds = first.Rows.Select(row => (string)row["nodeId"]!).OrderBy(id => id, StringComparer.Ordinal).ToList();
-        var secondIds = second.Rows.Select(row => (string)row["nodeId"]!).OrderBy(id => id, StringComparer.Ordinal).ToList();
+        var firstIds = first.Records.Select(row => row.Id).OrderBy(id => id, StringComparer.Ordinal).ToList();
+        var secondIds = second.Records.Select(row => row.Id).OrderBy(id => id, StringComparer.Ordinal).ToList();
         Assert.Equal(firstIds, secondIds);
     }
 
