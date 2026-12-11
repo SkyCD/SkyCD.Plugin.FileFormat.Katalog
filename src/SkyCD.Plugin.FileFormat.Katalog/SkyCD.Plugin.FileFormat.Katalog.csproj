@@ -14,7 +14,7 @@
         <AssemblyTitle>Katalog Collections</AssemblyTitle>
     </PropertyGroup>
     <PropertyGroup>
-        <Version>0.1.4</Version>
+        <Version>0.1.5</Version>
         <PackageId>SkyCD.Plugin.FileFormat.Katalog</PackageId>
         <Description>Import Katalog Memory-mode CSV/IDX collections and File-mode SQLite collections.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>
