@@ -1,24 +1,26 @@
-using SkyCD.SDK.Services;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.Plugin.FileFormat.Katalog.CsvIdx.Exceptions;
+using SkyCD.Plugin.FileFormat.Katalog.CsvIdx.Parsing;
 using SkyCD.Plugin.FileFormat.Katalog.Import;
 using SkyCD.Plugin.FileFormat.Katalog.Models;
-using SkyCD.Plugin.FileFormat.Katalog.CsvIdx.Parsing;
+using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.SDK.Capabilities.FileFormats;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Threading.Tasks;
+using System.Threading;
+using System;
 
 namespace SkyCD.Plugin.FileFormat.Katalog.CsvIdx;
 
 /// <summary>
 /// File format capability plugin for importing Katalog Memory-mode CSV/IDX collection folders.
 /// </summary>
-public sealed class KatalogCsvIdxPlugin(IPluginTemporaryFileService temporaryFiles) :
-    IFileFormatPluginCapability,
+public sealed class KatalogCsvIdxPlugin :
+    IFileReader,
     IContentAwareFileFormatCapability,
     IFolderAwareFileFormatCapability
 {
@@ -111,50 +113,34 @@ public sealed class KatalogCsvIdxPlugin(IPluginTemporaryFileService temporaryFil
         }
     }
 
-    public async Task<FileFormatReadResult> ReadAsync(
-        FileFormatReadRequest request,
-        CancellationToken cancellationToken = default)
+    public FileReadResult ReadAsync(string sourcePath, CancellationToken cancellationToken = default)
     {
-        try
+        var metadata = new Dictionary<string, object?>(StringComparer.Ordinal);
+        return new FileReadResult(ReadRecordsAsync(sourcePath, metadata, cancellationToken),
+            new ReadOnlyDictionary<string, object?>(metadata));
+    }
+
+    private async IAsyncEnumerable<CatalogRecord> ReadRecordsAsync(string sourcePath,
+        Dictionary<string, object?> metadata, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var folderPath = Directory.Exists(sourcePath)
+            ? sourcePath
+            : File.Exists(sourcePath) ? Path.GetDirectoryName(sourcePath) : null;
+
+        var document = !string.IsNullOrEmpty(folderPath)
+            ? await ReadCollectionFolderAsync(folderPath, null, cancellationToken)
+            : await ReadSingleIdxAsync(sourcePath, null, cancellationToken);
+
+        foreach (var item in document.GetItems(metadata, cancellationToken))
         {
-            var folderPath = request.SourcePath;
-            if (string.IsNullOrWhiteSpace(folderPath) || !Directory.Exists(folderPath))
-            {
-                if (!string.IsNullOrWhiteSpace(request.FileName) && Directory.Exists(request.FileName))
-                {
-                    folderPath = request.FileName;
-                }
-                else if (!string.IsNullOrWhiteSpace(request.SourcePath) && File.Exists(request.SourcePath))
-                {
-                    folderPath = Path.GetDirectoryName(request.SourcePath);
-                }
-            }
-
-            request.Progress?.Report(5);
-
-            // If we have a collection folder
-            if (!string.IsNullOrWhiteSpace(folderPath) && Directory.Exists(folderPath))
-            {
-                return await ReadCollectionFolderAsync(folderPath, request.Progress, cancellationToken);
-            }
-
-            // Single .idx file stream reading fallback
-            return await ReadSingleIdxStreamAsync(request, cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            return new FileFormatReadResult
-            {
-                Success = false,
-                Error = ex.Message
-            };
+            yield return item;
         }
     }
 
-    private async Task<FileFormatReadResult> ReadCollectionFolderAsync(
-        string folderPath,
-        IProgress<int>? progress,
-        CancellationToken cancellationToken)
+    private static async Task<KatalogReportDocument> ReadCollectionFolderAsync(string folderPath,
+        IProgress<int>? progress, CancellationToken cancellationToken)
     {
         progress?.Report(10);
 
@@ -204,7 +190,7 @@ public sealed class KatalogCsvIdxPlugin(IPluginTemporaryFileService temporaryFil
             throw new KatalogEmptyCollectionException($"No Katalog devices or catalog index files found in '{folderPath}'.");
         }
 
-        var document = KatalogHierarchyBuilder.Build(
+        return KatalogHierarchyBuilder.Build(
             folderPath,
             parameters,
             devices,
@@ -212,40 +198,22 @@ public sealed class KatalogCsvIdxPlugin(IPluginTemporaryFileService temporaryFil
             tags,
             catalogs,
             catalogFolders);
-
-        progress?.Report(100);
-
-        return new FileFormatReadResult
-        {
-            Success = true,
-            Payload = document
-        };
     }
 
-    private async Task<FileFormatReadResult> ReadSingleIdxStreamAsync(
-        FileFormatReadRequest request,
-        CancellationToken cancellationToken)
+    private static async Task<KatalogReportDocument> ReadSingleIdxAsync(string sourcePath,
+        IProgress<int>? progress, CancellationToken cancellationToken)
     {
-        if (request.Source.CanSeek) request.Source.Position = 0;
-        using var temporary = await temporaryFiles.CopyFromAsync(request.Source, "catalog.idx", cancellationToken);
+        var catalog = await KatalogCsvIdxParser.ParseIdxAsync(sourcePath, progress, cancellationToken);
+        catalog.CatalogName = Path.GetFileNameWithoutExtension(sourcePath);
 
-        var cat = await KatalogCsvIdxParser.ParseIdxAsync(temporary.Path, request.Progress, cancellationToken);
-        cat.CatalogName = Path.GetFileNameWithoutExtension(request.FileName ?? "Catalog");
-
-        var document = KatalogHierarchyBuilder.Build(
+        return KatalogHierarchyBuilder.Build(
             string.Empty,
             new Dictionary<string, string>(),
             [],
             [],
             [],
-            [cat],
+            [catalog],
             new Dictionary<string, List<string>>());
-
-        return new FileFormatReadResult
-        {
-            Success = true,
-            Payload = document
-        };
     }
 
     private static bool IsKatalogIdxFile(string filePath)
@@ -260,16 +228,5 @@ public sealed class KatalogCsvIdxPlugin(IPluginTemporaryFileService temporaryFil
         {
             return false;
         }
-    }
-
-    public Task<FileFormatWriteResult> WriteAsync(
-        FileFormatWriteRequest request,
-        CancellationToken cancellationToken = default)
-    {
-        return Task.FromResult(new FileFormatWriteResult
-        {
-            Success = false,
-            Error = "Katalog CSV/IDX collection export is not supported. Format is read-only."
-        });
     }
 }
