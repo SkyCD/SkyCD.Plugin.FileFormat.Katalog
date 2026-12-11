@@ -104,8 +104,7 @@ public static class KatalogSqliteReader
             {
                 if (!tables.Contains(required))
                 {
-                    throw new KatalogSqliteUnsupportedSchemaException(
-                        $"required table '{required}' is missing. This is not a Katalog File-mode collection database.");
+                    throw new KatalogRequiredTableMissingException(required);
                 }
             }
 
@@ -121,8 +120,7 @@ public static class KatalogSqliteReader
                 {
                     if (!columns[table].Contains(column))
                     {
-                        throw new KatalogSqliteUnsupportedSchemaException(
-                            $"table '{table}' lacks required column '{column}'.");
+                        throw new KatalogRequiredColumnMissingException(table, column);
                     }
                 }
             }
@@ -149,8 +147,7 @@ public static class KatalogSqliteReader
             else if (Version.TryParse(schemaVersion.Trim(), out var parsed)
                 && parsed < KatalogSqliteSchema.MinimumSchemaVersion)
             {
-                throw new KatalogSqliteUnsupportedSchemaException(
-                    $"schema version '{schemaVersion}' predates the supported File-mode layout (minimum {KatalogSqliteSchema.MinimumSchemaVersion}).");
+                throw new KatalogUnsupportedSchemaVersionException(schemaVersion, KatalogSqliteSchema.MinimumSchemaVersion);
             }
             else if (!Version.TryParse(schemaVersion.Trim(), out _))
             {

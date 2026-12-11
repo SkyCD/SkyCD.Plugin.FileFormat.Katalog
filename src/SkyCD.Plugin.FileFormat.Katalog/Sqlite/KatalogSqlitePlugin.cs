@@ -75,7 +75,7 @@ public sealed class KatalogSqlitePlugin(IPluginTemporaryFileService temporaryFil
             bufferSize: 4096, useAsync: true);
         if (!CanHandleContent(source, Path.GetFileName(sourcePath)))
         {
-            throw new KatalogSqliteUnsupportedSchemaException("not a Katalog File-mode SQLite collection database");
+            throw new KatalogSqliteSignatureMismatchException();
         }
 
         var snapshot = await KatalogSqliteReader.ReadAsync(source, temporaryFiles, sourcePath, null,

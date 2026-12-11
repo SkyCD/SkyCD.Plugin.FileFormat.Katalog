@@ -106,7 +106,7 @@ public sealed class KatalogSqliteReaderTests : IDisposable
     {
         var path = fixtures.CreateNonKatalogDatabase();
         await using var stream = File.OpenRead(path);
-        var exception = await Assert.ThrowsAsync<KatalogSqliteUnsupportedSchemaException>(async () =>
+        var exception = await Assert.ThrowsAnyAsync<KatalogSqliteUnsupportedSchemaException>(async () =>
         {
             await KatalogSqliteReader.ReadAsync(stream, TestTemporaryFiles.Instance, path);
         });
@@ -118,7 +118,7 @@ public sealed class KatalogSqliteReaderTests : IDisposable
     public async Task OldSchemaVersion_Throws()
     {
         var path = fixtures.CreateMinimalCollection("old.db", version: "2.5");
-        var failure = await Assert.ThrowsAsync<KatalogSqliteUnsupportedSchemaException>(async () =>
+        var failure = await Assert.ThrowsAsync<KatalogUnsupportedSchemaVersionException>(async () =>
             await plugin.ReadAsync(path).Records.ToArrayAsync());
         Assert.Contains("2.5", failure.Message);
     }
@@ -137,7 +137,7 @@ public sealed class KatalogSqliteReaderTests : IDisposable
     {
         var path = Path.Combine(fixtures.DirectoryPath, "garbage.db");
         await File.WriteAllBytesAsync(path, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
-        var failure = await Assert.ThrowsAsync<KatalogSqliteUnsupportedSchemaException>(async () =>
+        var failure = await Assert.ThrowsAsync<KatalogSqliteSignatureMismatchException>(async () =>
             await plugin.ReadAsync(path).Records.ToArrayAsync());
         Assert.Contains("not a Katalog", failure.Message);
     }
