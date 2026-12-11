@@ -1,0 +1,18 @@
+exceptions:
+  sky_cd:
+    plugin:
+      file_format:
+        katalog:
+          csv_idx:
+            exceptions:
+              katalog_empty_collection_exception: "The Katalog collection contains no recognizable devices or catalog indexes."
+              katalog_corrupt_header_exception: "The Katalog file header is missing or invalid."
+              katalog_path_traversal_exception: "A relative path points outside the Katalog collection folder."
+          sqlite:
+            exceptions:
+              katalog_unsupported_schema_version_exception: "The Katalog database schema is too old for File-mode import."
+              katalog_required_table_missing_exception: "The Katalog database is missing a table required for File-mode import."
+              katalog_sqlite_signature_mismatch_exception: "The file is not a Katalog File-mode SQLite collection database."
+              katalog_required_column_missing_exception: "A Katalog database table is missing a required column."
+              katalog_sqlite_empty_collection_exception: "The Katalog database contains no catalogs to import."
+              katalog_sqlite_corrupt_exception: "The Katalog SQLite database is corrupt or unreadable."

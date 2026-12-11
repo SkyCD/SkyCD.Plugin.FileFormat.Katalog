@@ -1,0 +1,18 @@
+exceptions:
+  sky_cd:
+    plugin:
+      file_format:
+        katalog:
+          csv_idx:
+            exceptions:
+              katalog_empty_collection_exception: "„Katalog“ rinkinyje nėra atpažįstamų įrenginių arba katalogų rodyklių."
+              katalog_corrupt_header_exception: "Nėra „Katalog“ failo antraštės arba ji netinkama."
+              katalog_path_traversal_exception: "Santykinis kelias veda už „Katalog“ rinkinio aplanko ribų."
+          sqlite:
+            exceptions:
+              katalog_unsupported_schema_version_exception: "„Katalog“ duomenų bazės schema per sena importuoti failų režimu."
+              katalog_required_table_missing_exception: "„Katalog“ duomenų bazėje trūksta lentelės, būtinos importuojant failų režimu."
+              katalog_sqlite_signature_mismatch_exception: "Failas nėra „Katalog“ failų režimo SQLite rinkinio duomenų bazė."
+              katalog_required_column_missing_exception: "„Katalog“ duomenų bazės lentelėje trūksta privalomo stulpelio."
+              katalog_sqlite_empty_collection_exception: "„Katalog“ duomenų bazėje nėra importuotinų katalogų."
+              katalog_sqlite_corrupt_exception: "„Katalog“ SQLite duomenų bazė sugadinta arba neperskaitoma."
