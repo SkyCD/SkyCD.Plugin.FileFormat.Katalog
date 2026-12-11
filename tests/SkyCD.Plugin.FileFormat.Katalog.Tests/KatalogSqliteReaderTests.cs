@@ -112,7 +112,7 @@ public sealed class KatalogSqliteReaderTests : IDisposable
     {
         var path = fixtures.CreateNonKatalogDatabase();
         await using var stream = File.OpenRead(path);
-        var exception = await Assert.ThrowsAsync<KatalogSqliteUnsupportedSchemaException>(async () =>
+        var exception = await Assert.ThrowsAnyAsync<KatalogSqliteUnsupportedSchemaException>(async () =>
         {
             await KatalogSqliteReader.ReadAsync(stream, TestTemporaryFiles.Instance, path);
         });

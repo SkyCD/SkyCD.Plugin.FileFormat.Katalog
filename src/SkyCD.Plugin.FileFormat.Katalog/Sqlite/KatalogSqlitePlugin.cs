@@ -69,8 +69,7 @@ public sealed class KatalogSqlitePlugin(IPluginTemporaryFileService temporaryFil
                 if (request.Source.CanSeek &&
                     !KatalogSqliteRecognizer.IsKatalogSqlite(request.Source, request.FileName))
                 {
-                    throw new Exceptions.KatalogSqliteUnsupportedSchemaException(
-                        "not a Katalog File-mode SQLite collection database");
+                    throw new Exceptions.KatalogSqliteSignatureMismatchException();
                 }
             }
             finally
