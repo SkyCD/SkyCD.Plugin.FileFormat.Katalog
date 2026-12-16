@@ -103,5 +103,5 @@ Imported from each Katalog catalog, from a single database file or from a collec
   The tests use the fixture files bundled with the repository and databases they build themselves,
   so running them needs no Katalog installation.
 
-Licensed under [MIT](LICENSE). Bundled dependencies retain their own licenses. Katalog itself is a
+Katalog itself is a
 separate project; its [source code is on GitHub](https://github.com/StephaneCouturier/Katalog).
