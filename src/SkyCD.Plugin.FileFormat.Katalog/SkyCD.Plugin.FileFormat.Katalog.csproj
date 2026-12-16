@@ -16,7 +16,7 @@
     <PropertyGroup>
         <Version>0.1.7</Version>
         <PackageId>SkyCD.Plugin.FileFormat.Katalog</PackageId>
-        <Description>Import Katalog Memory-mode CSV/IDX collections and File-mode SQLite collections.</Description>
+        <Description>Import and browse Katalog collections in SkyCD, whether stored in a collection folder or a single database file.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageProjectUrl>https://github.com/SkyCD/SkyCD.Plugin.FileFormat.Katalog</PackageProjectUrl>
