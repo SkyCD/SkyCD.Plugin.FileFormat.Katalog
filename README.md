@@ -88,6 +88,12 @@ Imported from each Katalog catalog, from a single database file or from a collec
   track number, bitrate and sample rate, and any extra metadata text stay in the catalog file and
   do not appear on the entry.
 
+## License
+
+[MIT](LICENSE). Bundled dependencies retain their own licenses:
+
+- [SQLitePCLRaw.lib.e_sqlite3](third-party-licenses/SQLitePCLRaw.lib.e_sqlite3) (Apache-2.0)
+
 ## Contributing
 
 - Report bugs and request features through [GitHub Issues](https://github.com/SkyCD/SkyCD.Plugin.FileFormat.Katalog/issues).
