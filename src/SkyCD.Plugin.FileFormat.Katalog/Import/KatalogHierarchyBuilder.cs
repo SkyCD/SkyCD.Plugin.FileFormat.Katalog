@@ -106,7 +106,7 @@ internal static class KatalogHierarchyBuilder
             {
                 ParentId = parentNodeId,
                 Size = dev.TotalFileSize,
-                Properties = props
+                Properties = new SkyCD.SDK.Properties.PropertiesCollection(props)
             };
         }
 
@@ -140,7 +140,7 @@ internal static class KatalogHierarchyBuilder
                     nodesById[mediaNodeId] = new CatalogRecord(mediaNodeId, catName, CatalogRecordKind.Media)
                     {
                         Size = cat.TotalFileSize,
-                        Properties = catProps
+                        Properties = new SkyCD.SDK.Properties.PropertiesCollection(catProps)
                     };
                 }
             }
@@ -214,7 +214,7 @@ internal static class KatalogHierarchyBuilder
                 {
                     ParentId = parentId,
                     Size = file.SizeBytes,
-                    Properties = fileProps
+                    Properties = new SkyCD.SDK.Properties.PropertiesCollection(fileProps)
                 };
 
                 totalFilesCount++;
