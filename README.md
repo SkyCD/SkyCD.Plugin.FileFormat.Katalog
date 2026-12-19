@@ -4,7 +4,7 @@
 [![Downloads](https://img.shields.io/github/downloads/SkyCD/SkyCD.Plugin.FileFormat.Katalog/total?style=flat-square)](https://github.com/SkyCD/SkyCD.Plugin.FileFormat.Katalog/releases)
 [![SkyCD v3.0+](https://img.shields.io/badge/SkyCD-v3.0%2B-blue?style=flat-square)](https://github.com/SkyCD/SkyCD/releases)
 
-# Katalog
+# Katalog Fileformats (readonly)
 
 This plugin lets SkyCD open the catalogs made by [Katalog](https://stephanecouturier.github.io/Katalog/),
 a free cataloging program that runs on [Windows](https://www.microsoft.com/en-us/windows), Linux and
@@ -12,7 +12,7 @@ a free cataloging program that runs on [Windows](https://www.microsoft.com/en-us
 memory sticks, so you can find a file without plugging anything in. With the plugin installed, a
 Katalog catalog opens in SkyCD as an ordinary catalog: browse the drives and folders it recorded,
 search for entries, and see the details Katalog kept, such as sizes, dates, checksums, tags and
-image, video and audio details. Importing is read-only: SkyCD never changes the original file and
+image, video and audio details. Opening is read-only: SkyCD never changes the original file and
 cannot save a catalog back in this format.
 
 ## Installation
@@ -20,7 +20,7 @@ cannot save a catalog back in this format.
 ### From the SkyCD marketplace (recommended)
 
 1. Open SkyCD and go to **Options → Plugins**.
-2. Search for "Katalog" in the marketplace and choose **Install**.
+2. Search for "Katalog Fileformats (readonly)" in the marketplace and choose **Install**.
 3. SkyCD activates the plugin; restart is not required.
 
 ### Manual installation
