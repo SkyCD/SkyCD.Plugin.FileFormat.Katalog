@@ -1,4 +1,6 @@
+using SkyCD.Testing;
 using System;
+using SkyCD.SDK.Models;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -22,16 +24,19 @@ public sealed class KatalogSqliteReaderTests : IDisposable
 
     public void Dispose() => fixtures.Dispose();
 
-    private async Task<(IReadOnlyList<CatalogRecord> Records, KatalogImportSummary Summary)> ReadAsync(string path)
+    private async Task<(IReadOnlyList<CatalogItem> Records, KatalogImportSummary Summary)> ReadAsync(string path)
     {
-        var (records, metadata) = plugin.ReadAsync(path);
+        using var catalog = new InMemoryCatalogRepository();
+        await plugin.ReadAsync(path, catalog);
+        var records = catalog.Items.GetAll();
+        var metadata = catalog.Properties;
         var items = await records.ToArrayAsync();
         var summary = Assert.Single(metadata);
         Assert.Equal("katalogImportSummary", summary.Key);
         return (items, Assert.IsType<JsonElement>(summary.Value).Deserialize<KatalogImportSummary>(JsonSerializerOptions.Web)!);
     }
 
-    private static CatalogRecord RecordByName(IReadOnlyList<CatalogRecord> records, string name) =>
+    private static CatalogItem RecordByName(IReadOnlyList<CatalogItem> records, string name) =>
         records.Single(record => string.Equals(record.Name, name, StringComparison.Ordinal));
 
     [Fact]
@@ -46,14 +51,14 @@ public sealed class KatalogSqliteReaderTests : IDisposable
 
         // Catalog 10 owned by device 2 (PhotoDVD); catalog 11 standalone via file_catalog.
         var photoMedia = RecordByName(document.Records, "PhotoDVD");
-        Assert.Equal(CatalogRecordKind.Media, photoMedia.Kind);
+        Assert.Equal(CatalogItemKind.Media, photoMedia.Kind);
         var musicMedia = RecordByName(document.Records, "MusicFiles");
-        Assert.Equal(CatalogRecordKind.Media, musicMedia.Kind);
+        Assert.Equal(CatalogItemKind.Media, musicMedia.Kind);
 
         var photo = RecordByName(document.Records, "img.jpg");
-        Assert.Equal(CatalogRecordKind.File, photo.Kind);
+        Assert.Equal(CatalogItemKind.File, photo.Kind);
         var photoParent = document.Records.Single(row => string.Equals(row.Id, photo.ParentId, StringComparison.Ordinal));
-        Assert.Equal(CatalogRecordKind.Folder, photoParent.Kind);
+        Assert.Equal(CatalogItemKind.Folder, photoParent.Kind);
         Assert.Equal("2024", photoParent.Name);
         var photoProps = photo.Properties;
         Assert.Equal("abc123", photoProps["SHA256"]);
@@ -75,7 +80,7 @@ public sealed class KatalogSqliteReaderTests : IDisposable
         var document = await ReadAsync(fixtures.CreateFullCollection());
 
         var group = RecordByName(document.Records, "Archive Group");
-        Assert.Equal(CatalogRecordKind.Folder, group.Kind);
+        Assert.Equal(CatalogItemKind.Folder, group.Kind);
         Assert.Null(group.ParentId);
 
         var catalog = RecordByName(document.Records, "PhotoDVD");
@@ -95,7 +100,7 @@ public sealed class KatalogSqliteReaderTests : IDisposable
         var document = await ReadAsync(fixtures.CreateMinimalCollection());
 
         Assert.Equal("2.8", document.Summary.AppVersion);
-        var file = Assert.Single(document.Records, row => row.Kind == CatalogRecordKind.File);
+        var file = Assert.Single(document.Records, row => row.Kind == CatalogItemKind.File);
         Assert.Equal("readme.txt", file.Name);
         Assert.Equal(42L, file.Size);
         Assert.DoesNotContain(document.Records, row => row.Name.Contains("storage", StringComparison.OrdinalIgnoreCase));
@@ -119,7 +124,7 @@ public sealed class KatalogSqliteReaderTests : IDisposable
     {
         var path = fixtures.CreateMinimalCollection("old.db", version: "2.5");
         var failure = await Assert.ThrowsAsync<KatalogUnsupportedSchemaVersionException>(async () =>
-            await plugin.ReadAsync(path).Records.ToArrayAsync());
+            await plugin.ReadAsync(path, new InMemoryCatalogRepository()));
         Assert.Contains("2.5", failure.Message);
     }
 
@@ -128,7 +133,7 @@ public sealed class KatalogSqliteReaderTests : IDisposable
     {
         var path = fixtures.CreateEmptyCatalogs();
         var failure = await Assert.ThrowsAsync<KatalogSqliteEmptyCollectionException>(async () =>
-            await plugin.ReadAsync(path).Records.ToArrayAsync());
+            await plugin.ReadAsync(path, new InMemoryCatalogRepository()));
         Assert.Contains("no catalogs", failure.Message);
     }
 
@@ -138,7 +143,7 @@ public sealed class KatalogSqliteReaderTests : IDisposable
         var path = Path.Combine(fixtures.DirectoryPath, "garbage.db");
         await File.WriteAllBytesAsync(path, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
         var failure = await Assert.ThrowsAsync<KatalogSqliteSignatureMismatchException>(async () =>
-            await plugin.ReadAsync(path).Records.ToArrayAsync());
+            await plugin.ReadAsync(path, new InMemoryCatalogRepository()));
         Assert.Contains("not a Katalog", failure.Message);
     }
 

@@ -1,4 +1,6 @@
+using SkyCD.Testing;
 using SkyCD.Plugin.FileFormat.Katalog.CsvIdx;
+using SkyCD.SDK.Models;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.TestSupport;
@@ -61,14 +63,17 @@ public sealed class KatalogCsvIdxDetectionTests
         var fixtureDir = Path.Combine(AppContext.BaseDirectory, "Fixtures", "KatalogCollection");
         var source = selectIdxFile ? Path.Combine(fixtureDir, "Backup Disk 1.idx") : fixtureDir;
 
-        var (recordStream, metadata) = plugin.ReadAsync(source);
+        using var catalog = new InMemoryCatalogRepository();
+        await plugin.ReadAsync(source, catalog);
+        var recordStream = catalog.Items.GetAll();
+        var metadata = catalog.Properties;
         var records = await recordStream.ToArrayAsync();
         var file = Assert.Single(records, record => record.Name == "project_plan.pdf");
-        Assert.Equal(CatalogRecordKind.File, file.Kind);
+        Assert.Equal(CatalogItemKind.File, file.Kind);
         Assert.Equal("Plan Title", file.Properties["Title"]);
         Assert.True(file.Properties.ContainsKey("SHA256"));
         var parent = Assert.Single(records, record => record.Id == file.ParentId);
-        Assert.Equal(CatalogRecordKind.Folder, parent.Kind);
+        Assert.Equal(CatalogItemKind.Folder, parent.Kind);
         var section = Assert.Single(metadata);
         Assert.Equal("katalogImportSummary", section.Key);
         Assert.Equal("3.0", Assert.IsType<JsonElement>(section.Value).GetProperty("appVersion").GetString());
