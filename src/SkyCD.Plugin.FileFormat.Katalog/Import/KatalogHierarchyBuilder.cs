@@ -1,4 +1,5 @@
 using System;
+using SkyCD.SDK.Models;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -41,7 +42,7 @@ internal static class KatalogHierarchyBuilder
         }
 
         var storageById = storages.ToDictionary(s => s.StorageId);
-        var nodesById = new Dictionary<string, CatalogRecord>(StringComparer.Ordinal);
+        var nodesById = new Dictionary<string, CatalogItem>(StringComparer.Ordinal);
         var totalFoldersCount = 0;
         var totalFilesCount = 0;
         long totalSizeBytes = 0;
@@ -100,9 +101,9 @@ internal static class KatalogHierarchyBuilder
                 if (!string.IsNullOrWhiteSpace(st.Comment)) props["StorageComment"] = st.Comment;
             }
 
-            nodesById[nodeId] = new CatalogRecord(nodeId,
+            nodesById[nodeId] = new CatalogItem(nodeId,
                 string.IsNullOrWhiteSpace(dev.Name) ? $"Device_{dev.DeviceId}" : dev.Name,
-                isVirtualGroup ? CatalogRecordKind.Folder : CatalogRecordKind.Media)
+                isVirtualGroup ? CatalogItemKind.Folder : CatalogItemKind.Media)
             {
                 ParentId = parentNodeId,
                 Size = dev.TotalFileSize,
@@ -137,7 +138,7 @@ internal static class KatalogHierarchyBuilder
                     var catProps = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
                     if (!string.IsNullOrWhiteSpace(cat.SourcePath)) catProps["SourcePath"] = cat.SourcePath;
 
-                    nodesById[mediaNodeId] = new CatalogRecord(mediaNodeId, catName, CatalogRecordKind.Media)
+                    nodesById[mediaNodeId] = new CatalogItem(mediaNodeId, catName, CatalogItemKind.Media)
                     {
                         Size = cat.TotalFileSize,
                         Properties = new SkyCD.SDK.Properties.PropertiesCollection(catProps)
@@ -210,7 +211,7 @@ internal static class KatalogHierarchyBuilder
                 if (!string.IsNullOrWhiteSpace(file.AudioAlbum)) fileProps["Album"] = file.AudioAlbum;
                 if (!string.IsNullOrWhiteSpace(file.AudioTitle)) fileProps["Title"] = file.AudioTitle;
 
-                nodesById[fileId] = new CatalogRecord(fileId, fileName, CatalogRecordKind.File)
+                nodesById[fileId] = new CatalogItem(fileId, fileName, CatalogItemKind.File)
                 {
                     ParentId = parentId,
                     Size = file.SizeBytes,
@@ -241,7 +242,7 @@ internal static class KatalogHierarchyBuilder
         string rawFolderPath,
         string rootMediaId,
         string rootPrefix,
-        Dictionary<string, CatalogRecord> nodesById,
+        Dictionary<string, CatalogItem> nodesById,
         Dictionary<string, string> folderIdMap,
         ref int totalFoldersCount)
     {
@@ -276,7 +277,7 @@ internal static class KatalogHierarchyBuilder
             if (!nodesById.ContainsKey(folderId))
             {
                 totalFoldersCount++;
-                nodesById[folderId] = new CatalogRecord(folderId, seg, CatalogRecordKind.Folder)
+                nodesById[folderId] = new CatalogItem(folderId, seg, CatalogItemKind.Folder)
                 {
                     ParentId = currentParent
                 };
