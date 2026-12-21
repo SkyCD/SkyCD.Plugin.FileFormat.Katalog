@@ -20,7 +20,7 @@ namespace SkyCD.Plugin.FileFormat.Katalog.Tests;
 public sealed class KatalogSqliteReaderTests : IDisposable
 {
     private readonly KatalogFixtureBuilder fixtures = new();
-    private readonly KatalogSqlitePlugin plugin = new(TestTemporaryFiles.Instance);
+    private readonly KatalogSqlitePlugin plugin = new();
 
     public void Dispose() => fixtures.Dispose();
 
@@ -113,7 +113,7 @@ public sealed class KatalogSqliteReaderTests : IDisposable
         await using var stream = File.OpenRead(path);
         var exception = await Assert.ThrowsAnyAsync<KatalogSqliteUnsupportedSchemaException>(async () =>
         {
-            await KatalogSqliteReader.ReadAsync(stream, TestTemporaryFiles.Instance, path);
+            await KatalogSqliteReader.ReadAsync(stream, path);
         });
 
         Assert.Contains("required table", exception.Message);
@@ -157,7 +157,7 @@ public sealed class KatalogSqliteReaderTests : IDisposable
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
         {
-            await KatalogSqliteReader.ReadAsync(stream, TestTemporaryFiles.Instance, path, progress: null, cancellationToken: source.Token);
+            await KatalogSqliteReader.ReadAsync(stream, path, progress: null, cancellationToken: source.Token);
         });
     }
 

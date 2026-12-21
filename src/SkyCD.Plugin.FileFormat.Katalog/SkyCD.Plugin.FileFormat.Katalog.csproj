@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <ItemGroup>
         <EmbeddedResource Include="Translations/*.yaml" />
+        <PackageReference Include="SkyCD.IO.FileSystem" Version="[1.6.0]" PrivateAssets="all" />
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]"/>
         <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0"/>
         <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.14"/>
@@ -14,7 +15,7 @@
         <AssemblyTitle>Katalog Fileformats (readonly)</AssemblyTitle>
     </PropertyGroup>
     <PropertyGroup>
-        <Version>0.1.8</Version>
+        <Version>0.1.9</Version>
         <PackageId>SkyCD.Plugin.FileFormat.Katalog</PackageId>
         <Description>Open and browse Katalog collections in SkyCD in read-only mode, whether stored in a collection folder or a single database file.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>
