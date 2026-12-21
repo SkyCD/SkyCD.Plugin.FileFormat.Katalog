@@ -14,7 +14,7 @@
         <AssemblyTitle>Katalog Fileformats (readonly)</AssemblyTitle>
     </PropertyGroup>
     <PropertyGroup>
-        <Version>0.1.7</Version>
+        <Version>0.1.8</Version>
         <PackageId>SkyCD.Plugin.FileFormat.Katalog</PackageId>
         <Description>Open and browse Katalog collections in SkyCD in read-only mode, whether stored in a collection folder or a single database file.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>

@@ -1,8 +1,8 @@
 using SkyCD.Testing;
 using SkyCD.Plugin.FileFormat.Katalog.CsvIdx;
-using SkyCD.SDK.Models;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.SDK.Database.Catalog.Items;
+
+
 using SkyCD.TestSupport;
 using System.IO;
 using System.Linq;

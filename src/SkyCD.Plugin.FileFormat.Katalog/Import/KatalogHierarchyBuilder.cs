@@ -1,12 +1,12 @@
 using System;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using SkyCD.Plugin.FileFormat.Katalog.CsvIdx.Exceptions;
 using SkyCD.Plugin.FileFormat.Katalog.Models;
-using SkyCD.SDK.Capabilities.Catalog;
+
 
 namespace SkyCD.Plugin.FileFormat.Katalog.Import;
 
@@ -107,7 +107,7 @@ internal static class KatalogHierarchyBuilder
             {
                 ParentId = parentNodeId,
                 Size = dev.TotalFileSize,
-                Properties = new SkyCD.SDK.Properties.PropertiesCollection(props)
+                Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection(props)
             };
         }
 
@@ -141,7 +141,7 @@ internal static class KatalogHierarchyBuilder
                     nodesById[mediaNodeId] = new CatalogItem(mediaNodeId, catName, CatalogItemKind.Media)
                     {
                         Size = cat.TotalFileSize,
-                        Properties = new SkyCD.SDK.Properties.PropertiesCollection(catProps)
+                        Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection(catProps)
                     };
                 }
             }
@@ -215,7 +215,7 @@ internal static class KatalogHierarchyBuilder
                 {
                     ParentId = parentId,
                     Size = file.SizeBytes,
-                    Properties = new SkyCD.SDK.Properties.PropertiesCollection(fileProps)
+                    Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection(fileProps)
                 };
 
                 totalFilesCount++;

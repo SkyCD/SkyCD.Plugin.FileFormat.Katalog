@@ -1,14 +1,14 @@
 using SkyCD.Testing;
 using System;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Text.Json;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.FileFormats;
-using SkyCD.SDK.Capabilities.Catalog;
+
+
 using SkyCD.Plugin.FileFormat.Katalog.Sqlite;
 using SkyCD.Plugin.FileFormat.Katalog.Sqlite.Exceptions;
 using Xunit;

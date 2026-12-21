@@ -1,4 +1,4 @@
-using SkyCD.SDK.Services;
+using SkyCD.SDK.FileSystem.Temporary;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -35,7 +35,7 @@ public static class KatalogSqliteReader
 
     public static async Task<Snapshot> ReadAsync(
         Stream source,
-        IPluginTemporaryFileService temporaryFiles,
+        ITemporaryFileService temporaryFiles,
         string? sourcePath,
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)

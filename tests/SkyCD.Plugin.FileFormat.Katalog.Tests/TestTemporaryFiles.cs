@@ -2,19 +2,19 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.FileSystem.Temporary;
 
-internal sealed class TestTemporaryFiles : IPluginTemporaryFileService
+internal sealed class TestTemporaryFiles : ITemporaryFileService
 {
     internal static TestTemporaryFiles Instance { get; } = new();
 
-    public IPluginTemporaryFileLease Create(string fileName) =>
+    public ITemporaryFileLease Create(string fileName) =>
         new FileLease(Directory.CreateTempSubdirectory(), fileName);
 
-    public IPluginTemporaryDirectoryLease CreateDirectory(string? parentDirectory = null) =>
+    public ITemporaryDirectoryLease CreateDirectory(string? parentDirectory = null) =>
         throw new NotSupportedException();
 
-    public async Task<IPluginTemporaryFileLease> CopyFromAsync(
+    public async Task<ITemporaryFileLease> CopyFromAsync(
         Stream source, string fileName, CancellationToken cancellationToken = default)
     {
         var lease = Create(fileName);
@@ -31,7 +31,7 @@ internal sealed class TestTemporaryFiles : IPluginTemporaryFileService
         }
     }
 
-    private sealed class FileLease(DirectoryInfo directory, string fileName) : IPluginTemporaryFileLease
+    private sealed class FileLease(DirectoryInfo directory, string fileName) : ITemporaryFileLease
     {
         public string Path => System.IO.Path.Combine(directory.FullName, fileName);
 

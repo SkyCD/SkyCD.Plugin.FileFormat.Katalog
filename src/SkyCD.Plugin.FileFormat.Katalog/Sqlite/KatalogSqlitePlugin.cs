@@ -1,11 +1,14 @@
 using System.Threading.Tasks;
 using SkyCD.Plugin.FileFormat.Katalog.Import;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog;
+using SkyCD.SDK.Database.Catalog.Items;
 using SkyCD.Plugin.FileFormat.Katalog.Sqlite.Exceptions;
 using SkyCD.Plugin.FileFormat.Katalog.Sqlite.Parsing;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.FileFormats;
-using SkyCD.SDK.Services;
+
+using SkyCD.SDK.FileFormats;
+using SkyCD.SDK.FileFormats.Detection;
+using SkyCD.SDK.FileFormats.Reading;
+using SkyCD.SDK.FileSystem.Temporary;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -22,7 +25,7 @@ namespace SkyCD.Plugin.FileFormat.Katalog.Sqlite;
 /// shared Katalog hierarchy builder, so Memory-mode and File-mode imports
 /// produce identical node shapes and stable source-to-target mappings.
 /// </summary>
-public sealed class KatalogSqlitePlugin(IPluginTemporaryFileService temporaryFiles) : IFileReader, IContentAwareFileFormatCapability
+public sealed class KatalogSqlitePlugin(ITemporaryFileService temporaryFiles) : IFileReaderCapability, IContentAwareFileFormatCapability
 {
     public FileFormatDescriptor SupportedFormat =>
         new(
