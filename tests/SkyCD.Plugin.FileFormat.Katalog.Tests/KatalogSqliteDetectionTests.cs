@@ -11,7 +11,7 @@ namespace SkyCD.Plugin.FileFormat.Katalog.Tests;
 public sealed class KatalogSqliteDetectionTests : IDisposable
 {
     private readonly KatalogFixtureBuilder fixtures = new();
-    private readonly KatalogSqlitePlugin plugin = new(TestTemporaryFiles.Instance);
+    private readonly KatalogSqlitePlugin plugin = new();
 
     public void Dispose() => fixtures.Dispose();
 

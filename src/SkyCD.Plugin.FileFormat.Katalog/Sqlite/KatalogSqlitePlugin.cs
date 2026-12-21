@@ -8,7 +8,6 @@ using SkyCD.Plugin.FileFormat.Katalog.Sqlite.Parsing;
 using SkyCD.SDK.FileFormats;
 using SkyCD.SDK.FileFormats.Detection;
 using SkyCD.SDK.FileFormats.Reading;
-using SkyCD.SDK.FileSystem.Temporary;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -25,7 +24,7 @@ namespace SkyCD.Plugin.FileFormat.Katalog.Sqlite;
 /// shared Katalog hierarchy builder, so Memory-mode and File-mode imports
 /// produce identical node shapes and stable source-to-target mappings.
 /// </summary>
-public sealed class KatalogSqlitePlugin(ITemporaryFileService temporaryFiles) : IFileReaderCapability, IContentAwareFileFormatCapability
+public sealed class KatalogSqlitePlugin : IFileReaderCapability, IContentAwareFileFormatCapability
 {
     public FileFormatDescriptor SupportedFormat =>
         new(
@@ -86,7 +85,7 @@ public sealed class KatalogSqlitePlugin(ITemporaryFileService temporaryFiles) : 
             throw new KatalogSqliteSignatureMismatchException();
         }
 
-        var snapshot = await KatalogSqliteReader.ReadAsync(source, temporaryFiles, sourcePath, null,
+        var snapshot = await KatalogSqliteReader.ReadAsync(source, sourcePath, null,
             cancellationToken);
         var document = KatalogHierarchyBuilder.Build(
             Path.GetDirectoryName(sourcePath) ?? string.Empty,

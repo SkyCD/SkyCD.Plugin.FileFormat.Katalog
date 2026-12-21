@@ -1,4 +1,3 @@
-using SkyCD.SDK.FileSystem.Temporary;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -9,6 +8,9 @@ using Microsoft.Data.Sqlite;
 using SkyCD.Plugin.FileFormat.Katalog.Sqlite.Exceptions;
 using SkyCD.Plugin.FileFormat.Katalog.Models;
 using SkyCD.Plugin.FileFormat.Katalog.Sqlite.Models;
+
+using FsDirectory = SkyCD.IO.FileSystem.Directory;
+using FsFile = SkyCD.IO.FileSystem.File;
 
 namespace SkyCD.Plugin.FileFormat.Katalog.Sqlite.Parsing;
 
@@ -35,14 +37,15 @@ public static class KatalogSqliteReader
 
     public static async Task<Snapshot> ReadAsync(
         Stream source,
-        ITemporaryFileService temporaryFiles,
         string? sourcePath,
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(source);
 
-        using var snapshot = await temporaryFiles.CopyFromAsync(source, "catalog.db", cancellationToken);
+        using var snapshotWorkspace = FsDirectory.CreateTempDirectory("skycd-katalog-");
+        using var snapshot = await FsFile.CopyToTempFileAsync(source, snapshotWorkspace.GetFilePath("catalog.db"), cancellationToken);
+        snapshot.Stream.Dispose();
         CopySidecars(snapshot.Path, sourcePath);
         progress?.Report(15);
 
