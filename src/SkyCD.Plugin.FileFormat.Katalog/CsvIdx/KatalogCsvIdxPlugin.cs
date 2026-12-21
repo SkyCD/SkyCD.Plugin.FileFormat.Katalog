@@ -1,10 +1,13 @@
 using SkyCD.Plugin.FileFormat.Katalog.CsvIdx.Exceptions;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog;
+using SkyCD.SDK.Database.Catalog.Items;
 using SkyCD.Plugin.FileFormat.Katalog.CsvIdx.Parsing;
 using SkyCD.Plugin.FileFormat.Katalog.Import;
 using SkyCD.Plugin.FileFormat.Katalog.Models;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.FileFormats;
+
+using SkyCD.SDK.FileFormats;
+using SkyCD.SDK.FileFormats.Detection;
+using SkyCD.SDK.FileFormats.Reading;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -21,7 +24,7 @@ namespace SkyCD.Plugin.FileFormat.Katalog.CsvIdx;
 /// File format capability plugin for importing Katalog Memory-mode CSV/IDX collection folders.
 /// </summary>
 public sealed class KatalogCsvIdxPlugin :
-    IFileReader,
+    IFileReaderCapability,
     IContentAwareFileFormatCapability,
     IFolderAwareFileFormatCapability
 {

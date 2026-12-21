@@ -1,7 +1,8 @@
 using System;
 using System.IO;
 using System.Text;
-using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.SDK.FileFormats.Reading;
+using SkyCD.SDK.FileFormats.Writing;
 using SkyCD.Plugin.FileFormat.Katalog.Sqlite;
 using Xunit;
 
@@ -58,7 +59,7 @@ public sealed class KatalogSqliteDetectionTests : IDisposable
     [Fact]
     public void Capability_OnlyProvidesReaderRole()
     {
-        IFileReader reader = plugin;
-        Assert.False(reader is IFileWriter);
+        IFileReaderCapability reader = plugin;
+        Assert.False(reader is IFileWriterCapability);
     }
 }
